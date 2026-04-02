@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resiliency Research Priorities</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Georgia, 'Times New Roman', serif;
+      background: #f5f4f0;
+      color: #1a1a1a;
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #1a1a1a;
+      margin-bottom: 0.75rem;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      color: #555;
+      line-height: 1.6;
+    }
+
+    .instructions {
+      background: #fff;
+      border-left: 4px solid #2563eb;
+      padding: 0.85rem 1rem;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 2rem;
+      font-size: 0.95rem;
+      color: #333;
+      line-height: 1.55;
+    }
+
+    .rank-slots {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .slot {
+      flex: 1;
+      min-width: 180px;
+      background: #fff;
+      border: 2px dashed #ccc;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      min-height: 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .slot-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #888;
+    }
+
+    .slot.filled {
+      border-style: solid;
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+
+    .slot.filled .slot-label { color: #2563eb; }
+
+    .slot-value {
+      font-size: 0.9rem;
+      color: #1a1a1a;
+      line-height: 1.35;
+    }
+
+    .topics-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.6rem;
+      margin-bottom: 2rem;
+    }
+
+    .topic-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.9rem;
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      border: 2px solid #e2e0da;
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+      font-family: inherit;
+      color: #1a1a1a;
+    }
+
+    .topic-btn:hover:not(:disabled) {
+      border-color: #93c5fd;
+      box-shadow: 0 1px 6px rgba(37,99,235,0.12);
+    }
+
+    .topic-btn.selected-1 {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+
+    .topic-btn.selected-2 {
+      border-color: #7c3aed;
+      background: #f5f3ff;
+    }
+
+    .topic-btn.selected-3 {
+      border-color: #059669;
+      background: #ecfdf5;
+    }
+
+    .topic-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .rank-badge {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    .selected-1 .rank-badge { background: #2563eb; color: #fff; }
+    .selected-2 .rank-badge { background: #7c3aed; color: #fff; }
+    .selected-3 .rank-badge { background: #059669; color: #fff; }
+
+    .rank-badge.empty {
+      background: #e5e7eb;
+      color: transparent;
+    }
+
+    .topic-name {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #1a1a1a;
+      line-height: 1.35;
+    }
+
+    .topic-desc {
+      font-size: 0.83rem;
+      color: #666;
+      line-height: 1.5;
+      margin-top: 0.2rem;
+    }
+
+    .submit-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .submit-btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 0.75rem 2rem;
+      font-size: 1rem;
+      font-family: inherit;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .submit-btn:disabled {
+      background: #93c5fd;
+      cursor: not-allowed;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    .submit-hint {
+      font-size: 0.875rem;
+      color: #888;
+    }
+
+    .error-msg {
+      font-size: 0.875rem;
+      color: #dc2626;
+      margin-top: 0.5rem;
+    }
+
+    /* Thank-you screen */
+    #thank-you {
+      display: none;
+      text-align: center;
+      padding: 4rem 2rem;
+    }
+
+    #thank-you h2 {
+      font-size: 1.75rem;
+      margin-bottom: 1rem;
+      color: #1a1a1a;
+    }
+
+    #thank-you p {
+      font-size: 1rem;
+      color: #555;
+      max-width: 480px;
+      margin: 0 auto;
+      line-height: 1.65;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Survey form -->
+    <div id="survey">
+      <header>
+        <h1>Resiliency Research Priorities</h1>
+        <p class="subtitle">Help us understand what matters most to you.</p>
+      </header>
+
+      <div class="instructions">
+        <strong>Instructions:</strong> Click to select your <strong>1st, 2nd, and 3rd</strong> priority topics in order.
+        Click a selected topic again to deselect it.
+      </div>
+
+      <!-- Rank slots -->
+      <div class="rank-slots">
+        <div class="slot" id="slot-1">
+          <span class="slot-label">1st Choice</span>
+          <span class="slot-value" id="slot-1-text">—</span>
+        </div>
+        <div class="slot" id="slot-2">
+          <span class="slot-label">2nd Choice</span>
+          <span class="slot-value" id="slot-2-text">—</span>
+        </div>
+        <div class="slot" id="slot-3">
+          <span class="slot-label">3rd Choice</span>
+          <span class="slot-value" id="slot-3-text">—</span>
+        </div>
+      </div>
+
+      <!-- Topic buttons -->
+      <div class="topics-grid" id="topics-grid"></div>
+
+      <!-- Submit -->
+      <div class="submit-row">
+        <button class="submit-btn" id="submit-btn" disabled>Submit</button>
+        <span class="submit-hint" id="submit-hint">Select 3 topics to continue.</span>
+      </div>
+      <div class="error-msg" id="error-msg"></div>
+    </div>
+
+    <!-- Thank-you screen -->
+    <div id="thank-you">
+      <h2>Thank you!</h2>
+      <p>Your priorities have been recorded. We appreciate you taking the time to share your perspective.</p>
+    </div>
+
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://lqmfeujyirdumimgwula.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxxbWZldWp5aXJkdW1pbWd3dWxhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxMzY4OTUsImV4cCI6MjA5MDcxMjg5NX0.jSz0ToKnrHFwzeuO-_RBejuGNDQ1TNojFXXyklh9BOA';
+
+    const { createClient } = supabase;
+    const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const TOPICS = [
+      {
+        name: 'Diagnostic Foresight & Risk Communication',
+        desc: 'Scenario planning and pre-mortems to present uncertain futures to policy makers.'
+      },
+      {
+        name: 'The Infrastructure Crisis & Lifecycle Costs',
+        desc: 'Causes behind the infrastructure crisis and what to do about it.'
+      },
+      {
+        name: 'Fiscal Exposure Mapping',
+        desc: "Mapping physical hazards to a government's revenue and expenditure exposure."
+      },
+      {
+        name: 'Decision Architecture',
+        desc: 'Using tripwires, precommitments, and optionality in financial policy.'
+      },
+      {
+        name: 'Resiliency, Trust, and Politics',
+        desc: 'Why resiliency investments face political resistance and how to build civic trust.'
+      },
+      {
+        name: "The 'Who Pays?' Framework",
+        desc: 'Aligning resiliency projects with the right funding source.'
+      },
+      {
+        name: 'Risk Transfer & Insurance Strategy',
+        desc: 'Navigating the disrupted insurance market and optimizing retention vs. transfer.'
+      },
+      {
+        name: 'Prevention Investment Prioritization',
+        desc: 'Evaluating ROI for preventative spending and elevating proposals in the budget.'
+      },
+      {
+        name: 'High-Volatility Issue Briefs',
+        desc: 'Targeted guides on cyber risk, nuclear verdicts, and flood risk.'
+      },
+      {
+        name: 'Liquidity and Timing Risk',
+        desc: 'Managing the timing mismatch between disaster costs and delayed reimbursements.'
+      },
+      {
+        name: 'Intergovernmental Financing & Cooperation',
+        desc: 'Regional strategies for combining efforts to access state or federal resources.'
+      },
+      {
+        name: 'Resilient Finance Staffing',
+        desc: 'Building a finance department that withstands talent pipeline challenges.'
+      },
+      {
+        name: 'Resilience as Economic Development',
+        desc: 'Framing risk management as a driver of growth and property value.'
+      }
+    ];
+
+    // State: ordered list of selected indices (up to 3)
+    let selected = [];
+
+    function renderTopics() {
+      const grid = document.getElementById('topics-grid');
+      grid.innerHTML = '';
+
+      TOPICS.forEach((topic, i) => {
+        const rank = selected.indexOf(i); // -1 if not selected
+        const rankNum = rank + 1; // 1-3, or 0 if not selected
+
+        const btn = document.createElement('button');
+        btn.className = 'topic-btn' + (rank >= 0 ? ` selected-${rankNum}` : '');
+        btn.disabled = selected.length === 3 && rank === -1;
+
+        const badge = document.createElement('span');
+        badge.className = 'rank-badge' + (rank === -1 ? ' empty' : '');
+        badge.textContent = rank >= 0 ? rankNum : '';
+
+        const text = document.createElement('div');
+
+        const name = document.createElement('div');
+        name.className = 'topic-name';
+        name.textContent = topic.name;
+
+        const desc = document.createElement('div');
+        desc.className = 'topic-desc';
+        desc.textContent = topic.desc;
+
+        text.appendChild(name);
+        text.appendChild(desc);
+        btn.appendChild(badge);
+        btn.appendChild(text);
+
+        btn.addEventListener('click', () => handleTopicClick(i));
+        grid.appendChild(btn);
+      });
+    }
+
+    function handleTopicClick(i) {
+      const rank = selected.indexOf(i);
+      if (rank >= 0) {
+        // Deselect
+        selected.splice(rank, 1);
+      } else {
+        if (selected.length < 3) {
+          selected.push(i);
+        }
+      }
+      updateUI();
+    }
+
+    function updateUI() {
+      // Update slots
+      for (let s = 1; s <= 3; s++) {
+        const slot = document.getElementById(`slot-${s}`);
+        const text = document.getElementById(`slot-${s}-text`);
+        const idx = selected[s - 1];
+        if (idx !== undefined) {
+          text.textContent = TOPICS[idx].name;
+          slot.classList.add('filled');
+        } else {
+          text.textContent = '—';
+          slot.classList.remove('filled');
+        }
+      }
+
+      // Update submit button
+      const btn = document.getElementById('submit-btn');
+      const hint = document.getElementById('submit-hint');
+      if (selected.length === 3) {
+        btn.disabled = false;
+        hint.textContent = '';
+      } else {
+        btn.disabled = true;
+        const remaining = 3 - selected.length;
+        hint.textContent = `Select ${remaining} more topic${remaining !== 1 ? 's' : ''} to continue.`;
+      }
+
+      renderTopics();
+    }
+
+    document.getElementById('submit-btn').addEventListener('click', async () => {
+      if (selected.length !== 3) return;
+
+      const btn = document.getElementById('submit-btn');
+      const errorEl = document.getElementById('error-msg');
+      btn.disabled = true;
+      btn.textContent = 'Submitting…';
+      errorEl.textContent = '';
+
+      const payload = {
+        first_choice: TOPICS[selected[0]].name,
+        second_choice: TOPICS[selected[1]].name,
+        third_choice: TOPICS[selected[2]].name
+      };
+
+      const { error } = await db.from('responses').insert([payload]);
+
+      if (error) {
+        errorEl.textContent = 'Submission failed. Please try again. (' + error.message + ')';
+        btn.disabled = false;
+        btn.textContent = 'Submit';
+        return;
+      }
+
+      document.getElementById('survey').style.display = 'none';
+      document.getElementById('thank-you').style.display = 'block';
+    });
+
+    // Initial render
+    renderTopics();
+    updateUI();
+  </script>
+</body>
+</html>
